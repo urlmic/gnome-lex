@@ -1,0 +1,12 @@
+[package]
+name = "lex-tauri-spike"
+version = "0.1.0"
+edition = "2021"
+license = "LGPL-3.0-or-later"
+
+[dependencies]
+gesetze = { path = "../..", default-features = false }
+tauri = { version = "2" }
+
+[build-dependencies]
+tauri-build = { version = "2" }

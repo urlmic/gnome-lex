@@ -1,0 +1,12 @@
+{
+  "productName": "Lex reader spike",
+  "version": "0.1.0",
+  "identifier": "org.gnomelex.reader-spike",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Lex — Tauri spike", "width": 900, "height": 720 }],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self'; script-src 'self'" }
+  },
+  "bundle": { "active": false }
+}
