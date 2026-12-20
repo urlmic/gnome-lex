@@ -22,6 +22,7 @@ pub struct ImportSummary {
 }
 
 /// Ordner, unter dem die Bilder aller Stapel liegen.
+#[cfg(feature = "gtk-ui")]
 pub fn media_root() -> PathBuf {
     glib::user_data_dir().join("gesetze").join("karten-medien")
 }

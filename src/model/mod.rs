@@ -4,9 +4,11 @@
 //! Datenmodell: das Block-Modell des Normtexts (serialisierbar, ohne GTK)
 //! sowie GObject-Subklassen für Listen und Bäume in der Oberfläche.
 
+#[cfg(feature = "gtk-ui")]
 mod objects;
 pub mod text;
 
+#[cfg(feature = "gtk-ui")]
 pub use objects::OutlineItem;
 use text::{Block, Footnote};
 

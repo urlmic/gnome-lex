@@ -7,7 +7,9 @@ use super::{
     Source, SourceFormat,
 };
 use crate::model::text::{Block, Cell, ListItem, Span};
+#[cfg(all(test, feature = "gtk-ui"))]
 use gtk::glib;
+use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 
 fn clean(s: &str) -> String {
@@ -155,11 +157,7 @@ pub(super) fn parse(source: &Source, bytes: &[u8]) -> Result<ParsedLaw, ImportEr
         .map(str::to_owned);
     m.stand = Some(field("stand:")?.into());
     m.source_url = Some(url.into());
-    m.content_hash = Some(
-        glib::compute_checksum_for_data(glib::ChecksumType::Sha256, bytes)
-            .ok_or(StateFormat)?
-            .to_string(),
-    );
+    m.content_hash = Some(format!("{:x}", Sha256::digest(bytes)));
     let mut stack: Vec<(usize, usize)> = Vec::new();
     let mut seen = HashSet::new();
     let mut unit_notes = Vec::new();
@@ -286,6 +284,7 @@ mod tests {
         }
     }
     #[test]
+    #[cfg(feature = "gtk-ui")]
     #[ignore = "Lädt die 16 aktuellen Landesgesetze aus dem Netz"]
     fn import_catalog() {
         use super::super::{check_update, install_law, UpdateCheck, SOURCES};

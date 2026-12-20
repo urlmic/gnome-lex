@@ -6,7 +6,7 @@
 //!
 //! Der Download läuft asynchron über `soup3` im Hauptkontext, die
 //! blockierenden Schritte (Entpacken, Parsen, Datenbank) laufen in
-//! [`gio::spawn_blocking`]. Die Oberfläche bekommt den Fortschritt über
+//! `gio::spawn_blocking`. Die Oberfläche bekommt den Fortschritt über
 //! einen Callback ([`Progress`]).
 
 mod landesrecht;
@@ -22,11 +22,16 @@ pub enum SourceFormat {
 }
 
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(feature = "gtk-ui")]
+use std::path::PathBuf;
 
+#[cfg(feature = "gtk-ui")]
 use gtk::{gio, glib};
+#[cfg(feature = "gtk-ui")]
 use soup::prelude::*;
 
+#[cfg(feature = "gtk-ui")]
 use crate::config::VERSION;
 use crate::db::Database;
 use crate::model::LawInfo;
@@ -154,9 +159,11 @@ pub const SOURCES: &[Source] = &[
 const DEFAULT_SLUG: &str = "bgb";
 
 /// Größe der Leseblöcke beim Download.
+#[cfg(feature = "gtk-ui")]
 const CHUNK_SIZE: usize = 64 * 1024;
 
 /// Zeitlimit je Netzwerkoperation in Sekunden.
+#[cfg(feature = "gtk-ui")]
 const TIMEOUT_SECONDS: u32 = 60;
 
 #[derive(Debug)]
@@ -192,6 +199,7 @@ impl std::fmt::Display for ImportError {
 }
 impl std::error::Error for ImportError {}
 
+#[cfg(feature = "gtk-ui")]
 impl From<glib::Error> for ImportError {
     fn from(e: glib::Error) -> Self {
         ImportError::Network(e.to_string())
@@ -275,6 +283,7 @@ pub enum Progress {
 /// Lädt eine Datei vollständig herunter und meldet den Fortschritt.
 ///
 /// Muss im GLib-Hauptkontext ausgeführt werden; blockiert nicht.
+#[cfg(feature = "gtk-ui")]
 pub async fn download(
     url: &str,
     mut progress: impl FnMut(u64, Option<u64>),
@@ -315,6 +324,7 @@ pub async fn download(
 
 /// Lädt das Gesetz `slug` herunter und importiert es in die Datenbank unter
 /// `db_path`. Ersetzt eine vorhandene Fassung und verankert Annotationen neu.
+#[cfg(feature = "gtk-ui")]
 pub async fn install_law(
     db_path: PathBuf,
     slug: &str,
@@ -327,13 +337,22 @@ pub async fn install_law(
     .await?;
     progress(Progress::Importing);
     let slug = slug.to_owned();
-    run_blocking(move || match source.format {
-        SourceFormat::FederalXmlZip => import_xml(&db_path, &slug, &extract_xml(&bytes)?),
+    run_blocking(move || import_source_bytes(&db_path, &slug, &bytes)).await
+}
+
+/// Import bereits geladener Quelldaten, ohne Netzwerkzugriff.
+pub fn import_source_bytes(
+    db_path: &Path,
+    slug: &str,
+    bytes: &[u8],
+) -> Result<ImportReport, ImportError> {
+    let source = Source::by_slug(slug).ok_or_else(|| ImportError::UnknownSource(slug.into()))?;
+    match source.format {
+        SourceFormat::FederalXmlZip => import_xml(db_path, slug, &extract_xml(bytes)?),
         SourceFormat::StateMarkdown { .. } => {
-            save(&db_path, &slug, landesrecht::parse(source, &bytes)?)
+            save(db_path, slug, landesrecht::parse(source, bytes)?)
         }
-    })
-    .await
+    }
 }
 
 /// Ergebnis einer Aktualisierungsprüfung.
@@ -354,6 +373,7 @@ pub enum UpdateCheck {
 ///
 /// Lädt das Archiv herunter und vergleicht Stand-Vermerk und Build-Datum
 /// der Metadaten mit der Datenbank (siehe [`version_differs`]).
+#[cfg(feature = "gtk-ui")]
 pub async fn check_update(
     db_path: PathBuf,
     slug: &str,
@@ -410,6 +430,7 @@ pub fn version_differs(installed: &LawInfo, remote: &ParsedLawMeta) -> bool {
 }
 
 /// Führt eine blockierende Funktion in einem Hintergrundthread aus.
+#[cfg(feature = "gtk-ui")]
 async fn run_blocking<T, F>(func: F) -> Result<T, ImportError>
 where
     T: Send + 'static,
@@ -484,6 +505,44 @@ mod tests {
         let xml = extract_xml(buf.get_ref()).unwrap();
         assert!(xml.starts_with("<dokumente"));
         assert!(extract_xml(b"nicht zip").is_err());
+    }
+
+    #[test]
+    fn imports_downloaded_zip_and_preserves_existing_annotation_on_reimport() {
+        use crate::db::legacy_note;
+        let xml = r#"<dokumente doknr="BGB" builddate="20260910215507">
+            <norm doknr="BGB"><metadaten><jurabk>BGB</jurabk><langue>Bürgerliches Gesetzbuch</langue></metadaten></norm>
+            <norm doknr="BGB433"><metadaten><jurabk>BGB</jurabk><enbez>§ 433</enbez></metadaten>
+            <textdaten><text format="XML"><Content><P>Der Käufer zahlt.</P></Content></text></textdaten></norm>
+            </dokumente>"#;
+        let mut archive = std::io::Cursor::new(Vec::new());
+        {
+            let mut writer = zip::ZipWriter::new(&mut archive);
+            writer
+                .start_file("bgb.xml", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(xml.as_bytes()).unwrap();
+            writer.finish().unwrap();
+        }
+        let dir = crate::cards::anki::tests::TestDir::new("source-bytes");
+        let path = dir.0.join("gesetze.db");
+        let report = import_source_bytes(&path, "bgb", archive.get_ref()).unwrap();
+        let db = Database::open(&path).unwrap();
+        let hits = db.quick_search("Käufer", Some(report.law_id), 10).unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].norm.enbez.as_deref(), Some("§ 433"));
+        let annotation = legacy_note("bgb", "§ 433");
+        let id = db.insert_annotation(&annotation).unwrap();
+        drop(db);
+        import_source_bytes(&path, "bgb", archive.get_ref()).unwrap();
+        let db = Database::open(&path).unwrap();
+        let saved = db.annotation(id).unwrap().unwrap();
+        assert_eq!(saved.note, annotation.note);
+        assert!(!saved.orphaned);
+        assert!(matches!(
+            import_source_bytes(&path, "invalid", b""),
+            Err(ImportError::UnknownSource(_))
+        ));
     }
 
     #[test]

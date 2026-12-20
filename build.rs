@@ -5,11 +5,21 @@
 //! `cargo build` auch ohne Meson ein lauffähiges Programm liefert.
 
 use std::env;
+#[cfg(feature = "gtk-ui")]
 use std::fs;
+#[cfg(feature = "gtk-ui")]
 use std::path::{Path, PathBuf};
+#[cfg(feature = "gtk-ui")]
 use std::process::Command;
 
 fn main() {
+    export_version();
+    #[cfg(feature = "gtk-ui")]
+    build_desktop();
+}
+
+#[cfg(feature = "gtk-ui")]
+fn build_desktop() {
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let data_dir = manifest_dir.join("data");
@@ -24,7 +34,6 @@ fn main() {
         println!("cargo:rerun-if-env-changed={var}");
     }
 
-    export_version();
     compile_blueprints(&data_dir.join("ui"), &out_dir.join("ui"));
     compile_resources(&data_dir, &out_dir);
     compile_schema(&data_dir, &out_dir);
@@ -36,6 +45,7 @@ fn main() {
 /// damit auch ein reiner Cargo-Build die Übersetzungen findet (LOCALEDIR
 /// zeigt ohne Meson auf dieses Verzeichnis). Fehlt `msgfmt`, bleibt die
 /// Oberfläche deutsch.
+#[cfg(feature = "gtk-ui")]
 fn compile_translations(po_dir: &Path, locale_dir: &Path) {
     println!("cargo:rerun-if-changed=po");
     let Ok(entries) = fs::read_dir(po_dir) else {
@@ -68,6 +78,7 @@ fn compile_translations(po_dir: &Path, locale_dir: &Path) {
     }
 }
 
+#[cfg(feature = "gtk-ui")]
 fn compile_blueprints(ui_dir: &Path, out_ui_dir: &Path) {
     fs::create_dir_all(out_ui_dir).expect("create ui out dir");
     let mut inputs: Vec<PathBuf> = fs::read_dir(ui_dir)
@@ -92,6 +103,7 @@ fn compile_blueprints(ui_dir: &Path, out_ui_dir: &Path) {
     assert!(status.success(), "blueprint-compiler ist fehlgeschlagen");
 }
 
+#[cfg(feature = "gtk-ui")]
 fn compile_resources(data_dir: &Path, out_dir: &Path) {
     // Quellverzeichnisse: data/ (CSS, Icons) und OUT_DIR (kompilierte .ui-Dateien).
     let data = data_dir.to_string_lossy().into_owned();
@@ -106,6 +118,7 @@ fn compile_resources(data_dir: &Path, out_dir: &Path) {
     );
 }
 
+#[cfg(feature = "gtk-ui")]
 fn compile_schema(data_dir: &Path, out_dir: &Path) {
     let schema_dir = out_dir.join("schemas");
     fs::create_dir_all(&schema_dir).expect("create schema dir");
@@ -153,6 +166,7 @@ fn export_version() {
 }
 
 /// Meson setzt diese Variablen; ohne Meson gelten Entwicklungs-Standardwerte.
+#[cfg(feature = "gtk-ui")]
 fn export_config(out_dir: &Path) {
     let set = |name: &str, default: String| {
         let value = env::var(name).unwrap_or(default);

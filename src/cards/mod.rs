@@ -238,6 +238,8 @@ impl Session {
     }
 
     /// Blättermodus: nächste Karte. Liefert `false` am Ende des Stapels.
+    // Navigiert vorwärts und hält die Sitzung am Ende an; kein Iterator.
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> bool {
         if self.queue.len() <= 1 {
             return false;

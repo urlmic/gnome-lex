@@ -8,7 +8,9 @@
 mod cards;
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(feature = "gtk-ui")]
+use std::path::PathBuf;
 
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -127,6 +129,7 @@ pub struct Database {
 
 impl Database {
     /// Standardpfad: `<user_data_dir>/gesetze/gesetze.db`.
+    #[cfg(feature = "gtk-ui")]
     pub fn default_path() -> PathBuf {
         glib::user_data_dir().join("gesetze").join("gesetze.db")
     }
@@ -1165,8 +1168,8 @@ mod tests {
 
     #[test]
     fn concurrent_first_open_initializes_laws_and_cards() {
-        let dir = std::env::temp_dir().join(glib::uuid_string_random().as_str());
-        let path = dir.join("gesetze.db");
+        let dir = crate::cards::anki::tests::TestDir::new("concurrent-db");
+        let path = dir.0.join("gesetze.db");
         let start = std::sync::Barrier::new(8);
         std::thread::scope(|scope| {
             for _ in 0..8 {
@@ -1178,7 +1181,6 @@ mod tests {
                 });
             }
         });
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     fn sample_law(text_433: &str) -> ParsedLaw {

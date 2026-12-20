@@ -18,6 +18,8 @@ cargo_env.set('GSCHEMA_DIR', datadir / 'glib-2.0' / 'schemas')
 
 rust_sources = files(
   'main.rs',
+  'lib.rs',
+  'desktop.rs',
   'application.rs',
   'config.rs',
   'window.rs',
