@@ -1,0 +1,28 @@
+name: Portable core verification
+
+on:
+  push:
+    branches: [m1/portable-core]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install existing project build dependencies
+        run: build-aux/packages/install-deps.sh deb
+      - name: Verify the library without GTK
+        run: |
+          cargo build --locked --no-default-features --lib
+          cargo test --locked --no-default-features --lib
+      - name: Verify the original GTK application
+        run: |
+          cargo build --locked
+          cargo test --locked
