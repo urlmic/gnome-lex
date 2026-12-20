@@ -39,7 +39,7 @@ with sqlite3.connect(stage / "reader.db") as db:
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
     db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     db.execute("PRAGMA journal_mode=DELETE")
-    assert db.execute("SELECT COUNT(*) FROM norms").fetchone() == (3,)
+    assert db.execute("SELECT enbez FROM norms WHERE enbez IS NOT NULL ORDER BY enbez").fetchall() == [("§ 433",), ("§ 437",), ("§ 439",)]
     assert db.execute("SELECT COUNT(*) FROM annotations").fetchone() == (0,)
 db.close()
 for sidecar in stage.glob("reader.db-*"):
