@@ -6,7 +6,7 @@ use gpui::*;
 use gpui_component::{
     button::*,
     input::{Input, InputState},
-    Root,
+    Disableable, Root,
 };
 use std::path::PathBuf;
 
