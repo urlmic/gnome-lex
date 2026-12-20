@@ -26,3 +26,5 @@ mod window;
 
 #[cfg(feature = "gtk-ui")]
 pub use desktop::run;
+
+pub mod reader_slice;

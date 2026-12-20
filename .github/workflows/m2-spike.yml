@@ -1,0 +1,27 @@
+name: M2 gpui spike verification
+on:
+  push:
+    branches: [m2/gpui]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install native build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential cargo rustc pkg-config gettext ca-certificates curl
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cmake clang libclang-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb-shape0-dev libxcb-xfixes0-dev libxi-dev libssl-dev libzstd-dev libvulkan-dev libgl1-mesa-dev
+      - name: Portable core regression
+        run: cargo test --locked --no-default-features
+      - name: Build native spike
+        run: cargo build --locked --manifest-path spikes/gpui/Cargo.toml
