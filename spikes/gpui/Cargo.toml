@@ -8,3 +8,9 @@ license = "LGPL-3.0-or-later"
 gesetze = { path = "../..", default-features = false }
 gpui = "=0.2.2"
 gpui-component = "=0.5.1"
+
+# gpui_http_client -> zed-async-tar -> xattr 0.2.3 still uses the
+# removed Linux libc::ENOATTR alias. Keep the upstream crate and licenses,
+# with only the Linux/Android errno alias corrected. Remove on upgrade.
+[patch.crates-io]
+xattr = { path = "vendor/xattr" }

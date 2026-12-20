@@ -26,3 +26,8 @@ Core tests:
     GESETZE_BGB_XML=/path/to/bgb.xml cargo test --locked --no-default-features --test reader_slice -- --ignored
 
 Native Linux build prerequisites are specified in the branch-specific workflow.
+
+GPUI 0.2.2 pulls xattr 0.2.3 through gpui_http_client and zed-async-tar.
+Current libc no longer exposes ENOATTR on Linux/Android; ENODATA is the
+same errno. The temporary, vendored two-cfg correction preserves the old
+crate API and licenses. Remove the patch after upgrading that dependency chain.
