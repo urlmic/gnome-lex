@@ -6,8 +6,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::gettext;
 use chrono::NaiveDate;
-use gettextrs::gettext;
 
 use super::anki::{self, AnkiError};
 use crate::db::Database;

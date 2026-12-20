@@ -1,4 +1,4 @@
-name: M2 gpui spike verification
+name: M2.1 gpui native test packages
 on:
   push:
     branches: [m2/gpui]
@@ -7,21 +7,69 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    container: ubuntu:26.04
+    name: gpui / ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-x64
+            host: x86_64-unknown-linux-gnu
+          - runner: windows-2025
+            target: windows-x64
+            host: x86_64-pc-windows-msvc
+          - runner: macos-15
+            target: macos-arm64
+            host: aarch64-apple-darwin
+    defaults:
+      run:
+        shell: bash
     env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
       CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
       CARGO_BUILD_JOBS: "2"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/m21
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Install native build dependencies
+      - name: Install pinned Rust toolchain and verify native architecture
         run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential cargo rustc pkg-config gettext ca-certificates curl
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cmake clang libclang-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb-shape0-dev libxcb-xfixes0-dev libxi-dev libssl-dev libzstd-dev libvulkan-dev libgl1-mesa-dev
+          rustup toolchain install 1.100.1 --profile minimal
+          rustc -Vv
+          test "$(rustc -Vv | sed -n 's/^host: //p' | tr -d '\r')" = "${{ matrix.host }}"
+      - name: Linux native prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake clang libclang-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb-shape0-dev libxcb-xfixes0-dev libxi-dev libssl-dev libzstd-dev libvulkan-dev libgl1-mesa-dev
+      - name: macOS Metal toolchain
+        if: runner.os == 'macOS'
+        run: |
+          xcodebuild -version
+          if ! xcrun metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun metal --version
       - name: Portable core regression
         run: cargo test --locked --no-default-features
-      - name: Build native spike
-        run: cargo build --locked --manifest-path spikes/gpui/Cargo.toml
+      - name: Fixed BGB excerpt regression
+        run: GESETZE_BGB_XML=spikes/fixtures/bgb-reader.xml cargo test --locked --no-default-features --test reader_slice actual_bgb_slice -- --ignored
+      - name: Build native spike and fixture importer
+        run: |
+          cargo build --locked --manifest-path spikes/gpui/Cargo.toml
+          cargo build --locked --no-default-features --example import_bgb
+      - name: Assemble and verify test package
+        run: python spikes/package.py gpui "${{ matrix.target }}" "$CARGO_TARGET_DIR" "$RUNNER_TEMP/lex-out"
+      - name: Upload downloadable test package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lex-gpui-${{ matrix.target }}
+          path: ${{ runner.temp }}/lex-out/*.*
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

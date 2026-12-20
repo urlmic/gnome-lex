@@ -31,3 +31,5 @@ GPUI 0.2.2 pulls xattr 0.2.3 through gpui_http_client and zed-async-tar.
 Current libc no longer exposes ENOATTR on Linux/Android; ENODATA is the
 same errno. The temporary, vendored two-cfg correction preserves the old
 crate API and licenses. Remove the patch after upgrading that dependency chain.
+
+For CI-built test packages and identical platform acceptance, see [M2.1](../M2.1-ACCEPTANCE.md).

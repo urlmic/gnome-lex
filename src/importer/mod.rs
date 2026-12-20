@@ -186,7 +186,7 @@ impl std::fmt::Display for ImportError {
             ImportError::StateFormat => write!(
                 f,
                 "{}",
-                gettextrs::gettext("Unvollständige oder ungültige Landesgesetzdatei")
+                crate::gettext("Unvollständige oder ungültige Landesgesetzdatei")
             ),
             ImportError::Zip(s) => write!(f, "ZIP-Fehler: {s}"),
             ImportError::Xml(e) => write!(f, "{e}"),
