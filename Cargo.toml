@@ -14,7 +14,7 @@ required-features = ["gtk-ui"]
 
 [features]
 default = ["gtk-ui"]
-gtk-ui = ["dep:gtk", "dep:adw", "dep:glib", "dep:gio", "dep:soup", "dep:env_logger", "dep:glib-build-tools"]
+gtk-ui = ["dep:gtk", "dep:adw", "dep:glib", "dep:gio", "dep:soup", "dep:env_logger", "dep:glib-build-tools", "dep:gettext-rs"]
 
 [dependencies]
 gtk = { package = "gtk4", version = "0.11", features = ["gnome_50", "blueprint"], optional = true }
@@ -28,7 +28,7 @@ zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 regex = "1"
-gettext-rs = { version = "0.8", features = ["gettext-system"] }
+gettext-rs = { version = "0.8", features = ["gettext-system"], optional = true }
 log = "0.4"
 env_logger = { version = "0.11", optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

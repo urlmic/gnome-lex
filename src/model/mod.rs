@@ -158,11 +158,11 @@ impl Annotation {
 /// Übersetzter Anzeigename einer Markierungsfarbe (`HIGHLIGHT_COLORS`).
 pub fn highlight_color_label(name: &str) -> String {
     match name {
-        "yellow" => gettextrs::gettext("Gelb"),
-        "green" => gettextrs::gettext("Grün"),
-        "blue" => gettextrs::gettext("Blau"),
-        "pink" => gettextrs::gettext("Rosa"),
-        "orange" => gettextrs::gettext("Orange"),
+        "yellow" => crate::gettext("Gelb"),
+        "green" => crate::gettext("Grün"),
+        "blue" => crate::gettext("Blau"),
+        "pink" => crate::gettext("Rosa"),
+        "orange" => crate::gettext("Orange"),
         other => other.to_owned(),
     }
 }

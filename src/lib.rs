@@ -28,3 +28,13 @@ mod window;
 pub use desktop::run;
 
 pub mod reader_slice;
+
+// The portable reader has no initialized gettext catalog. Keep the source
+// messages in headless builds; the existing GTK application still localizes.
+#[cfg(feature = "gtk-ui")]
+pub(crate) use gettextrs::gettext;
+
+#[cfg(not(feature = "gtk-ui"))]
+pub(crate) fn gettext(message: &str) -> String {
+    message.to_owned()
+}

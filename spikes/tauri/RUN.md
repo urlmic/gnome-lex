@@ -26,3 +26,5 @@ Core tests:
     GESETZE_BGB_XML=/path/to/bgb.xml cargo test --locked --no-default-features --test reader_slice -- --ignored
 
 Native Linux build prerequisites are specified in the branch-specific workflow.
+
+For CI-built test packages and identical platform acceptance, see [M2.1](../M2.1-ACCEPTANCE.md).

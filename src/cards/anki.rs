@@ -15,7 +15,7 @@ use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use gettextrs::gettext;
+use crate::gettext;
 use rusqlite::{Connection, OpenFlags};
 use ruzstd::decoding::StreamingDecoder;
 
